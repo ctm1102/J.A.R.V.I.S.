@@ -1,0 +1,52 @@
+name: Windows executable
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-build.txt
+      - run: python launch.py --self-test
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx --name JARVIS --add-data "runtime:runtime" launch.py
+      - name: Test executable and package
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\dist\JARVIS.exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Executable self-test failed" }
+          New-Item -ItemType Directory -Path release/local, release/cloud -Force | Out-Null
+          Copy-Item dist/JARVIS.exe release/local/
+          Copy-Item dist/JARVIS.exe release/cloud/
+          New-Item -ItemType File -Path release/local/edition.local | Out-Null
+          Copy-Item .env.example release/cloud/
+          Copy-Item README.md release/local/
+          Copy-Item README.md release/cloud/
+          Compress-Archive -Path release/local/* -DestinationPath release/JARVIS_MARK_I_LOCAL_v1.1.1.zip
+          Compress-Archive -Path release/cloud/* -DestinationPath release/JARVIS_MARK_I_CLOUD_v1.1.1.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Windows-v1.1.1
+          path: release/*.zip
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: JARVIS-Windows-v1.1.1
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.1.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create v1.1.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "MARK I v1.1.1" --notes "Tested Windows executable distribution. Source and personal data excluded."
+          gh release upload v1.1.1 ./*.zip --repo "$GITHUB_REPOSITORY" --clobber

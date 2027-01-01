@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+private_profile.json
+edition.local
+*.sqlite3*
+*.jbackup
+__pycache__/
+.venv/
+dist/
+build/
+*.spec
+*.zip
