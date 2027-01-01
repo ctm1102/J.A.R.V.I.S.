@@ -8,8 +8,18 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: C:\jarvis-build
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout into Windows-safe path
+        working-directory: C:\
+        run: |
+          git clone --no-checkout "https://github.com/$env:GITHUB_REPOSITORY.git" C:\jarvis-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C C:\jarvis-build checkout --detach $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: JARVIS-Windows-v1.1.1
-          path: release/*.zip
+          path: C:\jarvis-build\release\*.zip
   publish:
     needs: build
     if: github.ref == 'refs/heads/main'
