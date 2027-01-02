@@ -25,7 +25,15 @@ with sync_playwright() as p:
  page.locator('#sendbtn').click()
  expect(page.locator('#messages .msg:not(.user) span').last).to_be_visible(timeout=235000)
  print('INTEGRATED MODEL:',page.locator('#messages .msg:not(.user) span').last.inner_text()[:120])
+ assert '지구' in page.locator('#messages .msg:not(.user) span').last.inner_text()
  page.locator('#newThread').click()
+ page.locator('#learn summary').click()
+ page.locator('#learnText').fill('작전 브리핑 부탁해')
+ page.locator('#learnLabel').select_option('tasks')
+ page.locator('#teach .primary').click()
+ expect(page.locator('#learnResult')).to_contain_text('학습 후 일정 목록')
+ assert page.evaluate("predictIntent('작전 브리핑 부탁해요').label")=='tasks'
+ page.locator('#learn summary').click()
  page.once('dialog',lambda d:d.accept())
  page.locator('#keep').check()
  page.wait_for_function('document.getElementById("keep").checked')
@@ -75,6 +83,7 @@ with sync_playwright() as p:
  page.locator('#gateSubmit').click()
  expect(page.locator('#status')).to_have_text('ONLINE')
  page.locator('[data-page=chat]').click()
+ assert page.evaluate("predictIntent('작전 브리핑 부탁해요').label")=='tasks'
  page.locator('#threads summary').click()
  expect(page.locator('#threadList')).to_contain_text('계산:')
  expect(page.locator('#threadList')).not_to_contain_text('우리가 사는')

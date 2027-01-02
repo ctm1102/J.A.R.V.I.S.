@@ -9,7 +9,7 @@ self.onmessage=async ({data})=>{
    lib.env.allowLocalModels=false;
    lib.env.backends.onnx.wasm.numThreads=1;
    TextStreamer=lib.TextStreamer;
-   generator=await lib.pipeline("text-generation","onnx-community/Qwen2.5-0.5B-Instruct",{
+   generator=await lib.pipeline("text-generation","onnx-community/Qwen3-0.6B-ONNX",{
      device:"wasm",dtype:"q8",progress_callback:p=>{
        if(p.status==="progress"&&p.file.endsWith(".onnx"))postMessage({stage:"Qwen 다운로드 · "+Math.round(p.progress)+"%"});
      }
@@ -18,7 +18,8 @@ self.onmessage=async ({data})=>{
   postMessage({stage:"답변 생성 중"});
   let text="";
   const streamer=new TextStreamer(generator.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:chunk=>{text+=chunk;postMessage({partial:text})}});
-  const out=await generator(data.messages,{max_new_tokens:Math.min(data.limit||256,384),do_sample:false,return_full_text:false,streamer});
+  const prompt=generator.tokenizer.apply_chat_template(data.messages,{tokenize:false,add_generation_prompt:true,enable_thinking:false});
+  const out=await generator(prompt,{max_new_tokens:Math.min(data.limit||256,384),repetition_penalty:1.08,do_sample:false,return_full_text:false,streamer});
   const generated=out[0].generated_text;
   const result=text.trim()||(typeof generated==="string"?generated:generated.at(-1).content).trim();
   if(!result)throw Error("empty output");
