@@ -8,7 +8,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}'
 errors=[]
 with sync_playwright() as p:
- b=p.chromium.launch(args=['--no-sandbox'])
+ b=p.chromium.launch(channel="chrome")
  page=b.new_page(viewport={'width':1440,'height':960})
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(url)

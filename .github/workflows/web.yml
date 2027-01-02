@@ -1,8 +1,8 @@
 name: Web security smoke test
 on:
   push:
-    branches: [main]
-    paths: ['index.html', 'jarvis.css', 'jarvis.js', 'web_smoke_test.py', '.github/workflows/web.yml']
+    branches: [main, develop]
+    paths: ['inference.js', 'model_test.py', 'intent.js', 'assistant.js', 'index.html', 'jarvis.css', 'jarvis.js', 'web_smoke_test.py', '.github/workflows/web.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright==1.58.0
-      - run: python -m playwright install --with-deps chromium
+      - run: python model_test.py
       - run: python web_smoke_test.py
       - uses: actions/upload-artifact@v4
         with:
@@ -27,3 +27,4 @@ jobs:
           path: |
             dashboard.png
             mobile.png
+
