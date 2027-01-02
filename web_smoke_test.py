@@ -34,6 +34,8 @@ with sync_playwright() as p:
  page.click('[data-page=chat]')
  ask('내 이름이 뭐야','Test Pilot')
  ask('내 목표를 말해줘','Project Zenith')
+ ask('너의 이름은 뭐야','자비스')
+ ask('운영체제에서 커널은 뭘 해','핵심')
  assert not page.evaluate("localStorage.getItem('jarvis.web.v2.vault').includes('Project Zenith')")
  print('MINI OFFLINE AND PROFILE PASS')
  page.click('#newThread')

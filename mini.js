@@ -45,8 +45,15 @@ const JarvisMini=(()=>{
    let s=clean(input);
    if(s.startsWith("자비스")&&s.length>5&&!s.startsWith("자비스가뭐"))s=s.slice(3);
    const example=/예시|예제|사례|예를|예로|예좀|실제코드|샘플/.test(s);
-   const hits=m.anchors.filter(a=>s.includes(a)).sort((a,b)=>b.length-a.length);
-   let topic=hits[0];
+   const personal=a=>/^(내|나|난)/.test(a);
+   const normalized=s.replace(/(너의|네|너|자비스의)이름(은|이)?/g,"너는누구").replace(/나의이름|제이름/g,"내이름")
+      .replace(/(내가|제가)사는행성/g,"우리가사는행성").replace(/(내|내가.{0,8})장래희망/g,"내목표");
+   // Prefer personal intent over the generic introduction, then the final specific concept.
+   const orbitalForce=/(?:태양|지구|달|행성|별).*(?:태양|지구|달|행성|별).*(?:사이|서로).*(?:당기|작용하|끌어).*힘/.test(normalized);
+   const hits=m.anchors.filter(a=>normalized.includes(a));
+   const specific=hits.filter(a=>!hits.some(b=>b.length>a.length&&b.includes(a)));
+   const recent=(a,b)=>normalized.lastIndexOf(b)-normalized.lastIndexOf(a)||b.length-a.length;
+   let topic=specific.filter(personal).sort(recent)[0]||(orbitalForce?"중력":specific.sort(recent)[0]);
    if(!topic&&prior&&m.anchors.includes(prior)&&(example||/^(다시|설명|그게뭐|원리|정의)/.test(s))&&s.length<18)topic=prior;
    if(!topic||s.length>90||/오늘날씨|주가|번역해|코드짜|만들어줘|삭제해|뉴스|실행해/.test(s))
     return {text:"아직 그 요청은 배운 범위를 벗어나요. ‘커널이 뭐야?’ 또는 ‘삼체 문제 예시’처럼 한 가지 개념을 물어보세요."};
