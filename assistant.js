@@ -193,7 +193,7 @@ async function send(t){
   result=refs.length?null:await localReply(t);
   if(task!==run)return;
   if(result===null){
-   if(state.engine==="mini"||/^(자비스[ ,]*)?(내\s*(이름|관심사|목표|꿈|프로젝트|경험|실력|호칭|코딩)|내가\s*(누구|좋아하|배운|만들고)|나는\s*누구|난\s*누구)/.test(t)){
+   if(state.engine==="mini"||(!["browser","ollama"].includes(state.engine)&&/^(자비스[ ,]*)?(내\s*(이름|관심사|목표|꿈|프로젝트|경험|실력|호칭|코딩)|내가\s*(누구|좋아하|배운|만들고)|나는\s*누구|난\s*누구)/.test(t))){
     if(refs.length)throw Error("자체 모델은 개념과 예시를 학습했어요. 자료 참조는 해제하거나 별도 모델에서 사용하세요.");
     const model=await JarvisMini.get();if(task!==run||gen!==session)return;
     const previous=rows.at(-2)?.topic;

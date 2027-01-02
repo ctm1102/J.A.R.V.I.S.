@@ -11,3 +11,10 @@ dist/
 build/
 *.spec
 *.zip
+
+profile.json
+PRIVATE_TRAINING/
+PRIVATE_SERVER/
+local_server.py
+START.bat
+시작하기.txt

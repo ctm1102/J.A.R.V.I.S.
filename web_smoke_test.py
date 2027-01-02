@@ -51,6 +51,7 @@ with sync_playwright() as p:
  page.locator('#prompt').fill('내 프로젝트 이름은 ORBIT입니다. 이름만 그대로 말해줘.')
  page.locator('#sendbtn').click()
  expect(page.locator('#messages .msg:not(.user)')).to_have_count(2,timeout=150000)
+ assert page.evaluate("rows.at(-2).context && rows.at(-1).context")
  page.locator('#prompt').fill('앞서 말한 프로젝트 이름만 반복해 줘.')
  page.locator('#sendbtn').click()
  expect(page.locator('#messages .msg:not(.user)')).to_have_count(3,timeout=150000)
