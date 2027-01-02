@@ -35,6 +35,8 @@ with sync_playwright() as p:
  ask('내 이름이 뭐야','Test Pilot')
  ask('내 목표를 말해줘','Project Zenith')
  ask('너의 이름은 뭐야','자비스')
+ ask('나는 누군지 알아?','Test Pilot')
+ ask('제 꿈을 알려주세요','Project Zenith')
  ask('운영체제에서 커널은 뭘 해','핵심')
  assert not page.evaluate("localStorage.getItem('jarvis.web.v2.vault').includes('Project Zenith')")
  print('MINI OFFLINE AND PROFILE PASS')

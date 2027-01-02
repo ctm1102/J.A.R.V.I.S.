@@ -46,7 +46,10 @@ const JarvisMini=(()=>{
    if(s.startsWith("자비스")&&s.length>5&&!s.startsWith("자비스가뭐"))s=s.slice(3);
    const example=/예시|예제|사례|예를|예로|예좀|실제코드|샘플/.test(s);
    const personal=a=>/^(내|나|난)/.test(a);
-   const normalized=s.replace(/(너의|네|너|자비스의)이름(은|이)?/g,"너는누구").replace(/나의이름|제이름/g,"내이름")
+   const normalized=s.replace(/^(야)?제(?=이름|호칭|목표|꿈|경험|관심사|프로젝트|취미|실력|코딩)/,"내")
+      .replace(/(나는|내가|난|나)누군(지|가|데)/g,"$1누구").replace(/(내|나의)(소개|정보|프로필)/g,"내이름")
+      .replace(/(광속으로|빛이)(진공에서)?(1|일)년(동안)?(이동한|가는|간|나아간)거리/g,"광년")
+      .replace(/(너의|네|너|자비스의)이름(은|이)?/g,"너는누구").replace(/나의이름|제이름/g,"내이름")
       .replace(/(내가|제가)사는행성/g,"우리가사는행성").replace(/(내|내가.{0,8})장래희망/g,"내목표");
    // Prefer personal intent over the generic introduction, then the final specific concept.
    const orbitalForce=/(?:태양|지구|달|행성|별).*(?:태양|지구|달|행성|별).*(?:사이|서로).*(?:당기|작용하|끌어).*힘/.test(normalized);
@@ -55,8 +58,13 @@ const JarvisMini=(()=>{
    const recent=(a,b)=>normalized.lastIndexOf(b)-normalized.lastIndexOf(a)||b.length-a.length;
    let topic=specific.filter(personal).sort(recent)[0]||(orbitalForce?"중력":specific.sort(recent)[0]);
    if(!topic&&prior&&m.anchors.includes(prior)&&(example||/^(다시|설명|그게뭐|원리|정의)/.test(s))&&s.length<18)topic=prior;
-   if(!topic||s.length>90||/오늘날씨|주가|번역해|코드짜|만들어줘|삭제해|뉴스|실행해/.test(s))
+   if(!topic||s.length>90||/오늘날씨|주가|번역해|코드짜|만들어줘|삭제해|뉴스|실행해|계산해|계산좀|수치로|비밀번호|비번|인증번호/.test(s))
     return {text:"아직 그 요청은 배운 범위를 벗어나요. ‘커널이 뭐야?’ 또는 ‘삼체 문제 예시’처럼 한 가지 개념을 물어보세요."};
+   if(/차이|비교|다른점|어떻게달라/.test(s)&&specific.length===2&&!specific.some(personal)){
+    const parts=specific.sort(recent).reverse().map(k=>decode(k,false));
+    if(parts.every(x=>x.min>=.55&&x.text&&!x.text.includes("{"))&&parts[0].text!==parts[1].text)
+     return {text:parts.map(x=>x.text).join("\n"),topic};
+   }
    const out=decode(topic,example);
    if(!out.text||out.min<.55)return {text:"예측이 불확실해요. 핵심 개념 하나로 짧게 물어봐 주세요."};
    const fields={name:profile.name,title:profile.honorific,experience:profile.experience,interests:profile.interests.join(", "),goals:profile.goals};
