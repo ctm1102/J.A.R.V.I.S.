@@ -1,19 +1,10 @@
-# J.A.R.V.I.S. — MARK I v1.1.1
-개인 연구용 AI 데스크톱 시스템의 공개 실행 파일 배포 저장소입니다. 작성 원본과 개인 데이터는 별도 보관합니다.
+# J.A.R.V.I.S. — WEB MARK II
+[웹 자비스 실행](https://ctm1102.github.io/J.A.R.V.I.S./) · [Windows MARK I 실행 파일](https://github.com/ctm1102/J.A.R.V.I.S./releases/tag/v1.1.1)
 
-## Windows 11
-빌드 성공 후 Releases에서 LOCAL 또는 CLOUD ZIP을 내려받아 압축을 풀고 JARVIS.exe를 실행하세요. 첫 실행 시 본인의 비밀번호를 등록합니다. 서명되지 않은 실행 파일은 Windows의 경고가 나올 수 있습니다.
+Web 2.0.0: 암호화된 사용자 금고, 대화 콘솔, 프로젝트 문서, 기억, 일정, 음성 입출력 지원(브라우저 의존), 가상 수트, Supabase Auth와 암호화 백업. 최초 실행 시 10자 이상 비밀번호를 등록하세요. 실제 생성형 AI는 사용자가 설치한 Ollama 모델을 연결할 때 작동합니다. 규칙 엔진은 명령, 계산 및 계획을 처리합니다. 서버 규칙 엔진은 Supabase 인증이 필요합니다. 음성 인식 제공자에게 음성이 전달될 수 있습니다.
 
-Python 3.12 환경에서는 저장소를 다운로드한 뒤 `python -m pip install -r requirements.txt` 및 `python launch.py`로 실행할 수 있습니다. 이 방식에서 로컬 모드는 runtime 폴더에 빈 edition.local 파일을 만드세요. Cloud 모드는 runtime/.env에 본인의 설정을 넣으세요.
+Cloud: Supabase Dashboard의 Project API Keys에서 publishable key를 복사하여 설정 화면에 입력하세요. 실제 키나 개인 데이터는 저장소에 포함되지 않습니다. 이메일 인증 및 로그인 후 암호화 백업을 업로드하거나 복원할 수 있습니다. 웹 금고와 데스크톱 금고는 형식이 다르며 자동 동기화되지 않습니다.
 
-## Cloud 설정
-EXE 옆에 .env.example을 .env로 복사하고 본인의 Supabase URL과 publishable key를 설정합니다. service_role key를 사용하지 마세요. 백업 동기화에는 사용자가 인증한 계정과 RLS가 설정된 Supabase 백업 테이블이 필요합니다.
+Ollama: 설치 후 원하는 모델을 준비하고 OLLAMA_ORIGINS 환경변수에 https://ctm1102.github.io 를 허용한 뒤 Ollama를 재시작하고 모델 이름을 지정하세요. 네트워크에 Ollama를 노출하지 마세요.
 
-## 기능
-암호화된 SQLite 연구 자료 및 기억, 비밀번호 인증과 잠금, 기밀 등급, 승인 기반 프로그램 실행, 시스템 상태, 가상 수트, 선택적 로컬 모델 및 암호화 클라우드 백업 지원. 실제 수트나 음성 인식은 아직 연결되지 않았습니다.
-
-## 보안
-공개 배포본에는 Python 원본, 개인 프로필, 실제 API 키, 토큰 및 DB를 포함하지 않습니다. 실행용 Python 바이트코드와 EXE는 역분석 가능하며 보안 경계가 아닙니다. 데이터 암호화, 인증, RLS가 실질적인 보호 수단입니다. 개인 설정과 DB를 이 저장소에 올리지 마세요.
-
-## 자동 검증
-Windows용 실행 파일 빌드 및 임시 DB 자체 테스트를 GitHub Actions에서 수행합니다. 빌드가 완료되면 Release가 게시됩니다.
+보안: 로컬 AES-GCM/PBKDF2, 로그인 실패 제한, 자동 잠금 및 앱 내 기밀 접근 제한, 클라우드 RLS. 로컬 접근 제한은 브라우저 및 장치 관리자의 우회를 완벽히 막지 못합니다. 공개 웹 UI 코드는 브라우저에 전달되므로 볼 수 있으며 서버 엔진 소스와 비밀 키는 공개하지 않습니다. Windows 원본 Python 소스는 별도 보관하며 이전 배포는 유지됩니다. 실제 장치 제어 기능은 웹에서 실행하지 않습니다.
