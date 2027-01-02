@@ -10,7 +10,11 @@ jobs:
   web-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout explicit repository URL
+        run: |
+          git clone --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/jarvis-web"
+          git -C "$RUNNER_TEMP/jarvis-web" checkout --detach "$GITHUB_SHA"
+          cp -a "$RUNNER_TEMP/jarvis-web/." .
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
