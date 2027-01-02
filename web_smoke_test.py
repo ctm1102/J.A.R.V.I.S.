@@ -25,7 +25,17 @@ with sync_playwright() as p:
  page.locator('#sendbtn').click()
  expect(page.locator('#messages .msg:not(.user) span').last).to_be_visible(timeout=235000)
  print('INTEGRATED MODEL:',page.locator('#messages .msg:not(.user) span').last.inner_text()[:120])
- assert '지구' in page.locator('#messages .msg:not(.user) span').last.inner_text()
+ korean=page.locator('#messages .msg:not(.user) span').last.inner_text()
+ page.locator('#prompt').fill('내 프로젝트 이름은 ORBIT입니다. 이름만 그대로 말해줘.')
+ page.locator('#sendbtn').click()
+ expect(page.locator('#messages .msg:not(.user)')).to_have_count(2,timeout=150000)
+ page.locator('#prompt').fill('앞서 말한 프로젝트 이름만 반복해 줘.')
+ page.locator('#sendbtn').click()
+ expect(page.locator('#messages .msg:not(.user)')).to_have_count(3,timeout=150000)
+ followup=page.locator('#messages .msg:not(.user) span').last.inner_text()
+ print('CONTEXT:',followup[:120])
+ assert '지구' in korean
+
  page.locator('#newThread').click()
  page.locator('#learn summary').click()
  page.locator('#learnText').fill('작전 브리핑 부탁해')

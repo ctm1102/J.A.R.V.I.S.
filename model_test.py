@@ -17,5 +17,5 @@ with sync_playwright() as pw:
  setTimeout(()=>reject(Error("generation timed out")),220000);
  })""")
  print('REAL GENERATION:',repr(x))
- assert x.strip()
+ assert 'earth' in x.lower()
  b.close()
