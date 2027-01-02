@@ -45,9 +45,10 @@ function refit(){
  }
 }
 let worker,controller,run=null,rows=[],chosen=[],current="",consent=false;
-const names={browser:"QWEN 0.6B",ollama:"OLLAMA",rules:"LOCAL CORE",cloud:"SERVER RULES"};
+const names={mini:"JARVIS MINI",browser:"QWEN 0.6B",ollama:"OLLAMA",rules:"LOCAL CORE",cloud:"SERVER RULES"};
 function engineName(){return names[state.engine]||names.rules}
 function initAI(){
+ if(!state.miniIntroduced){state.previousEngine=state.engine;state.engine="mini";state.miniIntroduced=true;}
  if(!Array.isArray(state.samples))state.samples=[];refit();
  if(!Array.isArray(state.threads))state.threads=[];
  if(state.chat.length){state.threads.unshift({id:crypto.randomUUID(),title:"MARK II 대화",rows:state.chat});state.chat=[]}
@@ -69,13 +70,13 @@ function clearAI(){
 function renderChat(){
  if(!state)return;
  $("choose").value=state.engine;
- $("privacy").textContent=({browser:"기기 내 생성 · 첫 다운로드 약 660 MB",rules:"명령과 의도 분류 · 오프라인",cloud:"미인식 질문은 Supabase에 전송",ollama:"최근 대화 최대 8개 포함 · 로컬 Ollama"})[state.engine];
+ $("privacy").textContent=({mini:"자체 학습 · 48개 주제 · 기기 내 실행",browser:"기기 내 생성 · 첫 다운로드 약 660 MB",rules:"명령과 의도 분류 · 오프라인",cloud:"미인식 질문은 Supabase에 전송",ollama:"최근 대화 최대 8개 포함 · 로컬 Ollama"})[state.engine];
  const m=$("messages");m.replaceChildren();
  if(!rows.length){
   const hero=addText(m,"div","","intro"),mark=addText(hero,"div","","lockmark");
   addText(mark,"span","J");addText(hero,"h2",state.profile.honorific+", 무엇을 함께 만들까요?");
   const chips=addText(hero,"div","","chips");
-  for(const [label,q] of [["코드 설명","파이썬에서 import가 하는 일을 짧은 예시로 설명해줘."],["연구 아이디어","별의 밝기를 관찰하는 간단한 실험을 제안해줘."],["내 일정","일정 목록"]])btn(chips,label,()=>{$("prompt").value=q;$("prompt").focus()});
+  for(const [label,q] of state.engine==="mini"?[["삼체 문제","삼체 문제가 뭔지 알려줘"],["파이썬","파이썬에서 import란?"],["나의 목표","내 목표가 뭐야?"]]:[["코드 설명","파이썬에서 import가 하는 일을 짧은 예시로 설명해줘."],["연구 아이디어","별의 밝기를 관찰하는 간단한 실험을 제안해줘."],["내 일정","일정 목록"]])btn(chips,label,()=>{$("prompt").value=q;$("prompt").focus()});
  }
  for(const row of rows){
   const bubble=addText(m,"div","","msg"+(row.role==="YOU"?" user":""));
@@ -192,7 +193,12 @@ async function send(t){
   result=refs.length?null:await localReply(t);
   if(task!==run)return;
   if(result===null){
-   if(["browser","ollama"].includes(state.engine)){
+   if(state.engine==="mini"||/^(자비스[ ,]*)?(내\s*(이름|관심사|목표|꿈|프로젝트|경험|실력|호칭|코딩)|내가\s*(누구|좋아하|배운|만들고)|나는\s*누구|난\s*누구)/.test(t)){
+    if(refs.length)throw Error("자체 모델은 개념과 예시를 학습했어요. 자료 참조는 해제하거나 별도 모델에서 사용하세요.");
+    const model=await JarvisMini.get();if(task!==run||gen!==session)return;
+    const previous=rows.at(-2)?.topic;
+    const ans=model.respond(t,previous,state.profile);via=names.mini;result=ans.text;line.topic=ans.topic;
+   }else if(["browser","ollama"].includes(state.engine)){
     if(state.engine==="browser"&&!consent){
      consent=confirm("Qwen 0.6B를 이 기기에서 실행할까요? 첫 실행은 Hugging Face와 jsDelivr에서 약 660 MB를 받습니다. 기기에 따라 느릴 수 있어요. 질문은 브라우저에서 처리합니다.");
      if(!consent){rows.pop();$("prompt").value=t;$("generation").textContent="다운로드 취소 · 명령 전용 모드도 사용할 수 있어요.";renderChat();return}
@@ -206,7 +212,7 @@ async function send(t){
    else result=cmd?"‘"+cmd+"’ 명령을 추천합니다. 아래 버튼으로 실행하세요.":"자유 대화는 위에서 Qwen이나 Ollama를 선택하세요. ‘도움말’로 명령을 확인할 수 있어요.";
   }
   if(task!==run||gen!==session||!state)return;
-  rows.push({role:"JARVIS",via,text:String(result).slice(0,12000),context:!!line.context,refs:refs.map(x=>x.title)});
+  rows.push({role:"JARVIS",via,topic:line.topic,text:String(result).slice(0,12000),context:!!line.context,refs:refs.map(x=>x.title)});
   $("generation").textContent="";renderChat();
   await persist();if(task!==run)return;renderChat();
   if($("speak").checked&&"speechSynthesis" in window){
@@ -236,3 +242,32 @@ bind("teach",async e=>{
  state.samples=next.concat({text,label});refit();await save();renderTraining();
  $("learnResult").textContent="학습 전 "+before+" → 학습 후 "+commands[predictIntent(text).label];
 },"submit");
+let setupNonce="";
+if(location.origin==="http://127.0.0.1:8765"&&location.hash.startsWith("#setup=")){
+ setupNonce=location.hash.slice(7);history.replaceState(null,"",location.pathname);
+}
+async function applyProfile(data,gen){
+ if(!state||gen!==session)return;
+ if(!data||!Array.isArray(data.interests)||data.interests.length>30||
+ ![data.name,data.honorific,data.goals,data.experience,...data.interests].every(v=>typeof v==="string"&&v.length<=500))throw Error("프로필 형식을 확인하세요.");
+ const p={name:data.name.slice(0,50),honorific:data.honorific.slice(0,50)||"Sir",goals:data.goals,experience:data.experience,interests:data.interests.join(", ").slice(0,500).split(", ")};
+ if(!confirm("‘"+p.name+"’ 프로필로 현재 이름·호칭·관심사·목표·경험을 교체하고 금고에 저장할까요? 수동 클라우드 백업에도 포함됩니다."))return;
+ state.profile=p;state.profileOffered=true;state.engine="mini";audit("profile_import");await save();render();notice("개인 프로필을 저장했어요. ‘내 목표가 뭐야?’라고 물어보세요.");
+}
+async function offerLocalProfile(){
+ if(!setupNonce||state.profileOffered)return;
+ const nonce=setupNonce;setupNonce="";const gen=session;
+ const r=await fetch("/personalize",{method:"POST",headers:{"X-Profile-Nonce":nonce},cache:"no-store",redirect:"error"});
+ if(!r.ok)throw Error("설정 화면에서 profile.json을 직접 불러올 수 있어요.");
+ await applyProfile(await r.json(),gen);
+}
+bind("readProfile",async e=>{
+ active();const gen=session,file=e.target.files[0];e.target.value="";
+ if(!file)return;if(file.size>16000)throw Error("파일이 너무 큽니다.");
+ await applyProfile(JSON.parse(await file.text()),gen);
+},"change");
+bind("eraseProfile",async()=>{
+ active();if(!confirm("저장된 프로필을 비울까요? 이미 저장한 대화와 백업은 별도로 삭제하세요."))return;
+ state.profile={name:"",honorific:"Sir",interests:[],experience:"",goals:""};state.profileOffered=true;
+ audit("profile_delete");await save();render();notice("프로필 삭제 완료");
+});

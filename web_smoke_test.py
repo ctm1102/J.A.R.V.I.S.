@@ -19,6 +19,24 @@ with sync_playwright() as p:
  page.screenshot(path='dashboard.png')
  assert page.evaluate("predictIntent('연구 자료 목록을 보여 줘').label")=='files'
  page.locator('[data-page=chat]').click()
+ assert page.locator('#choose').input_value()=='mini'
+ def ask(q,expected):
+  page.fill('#prompt',q)
+  page.click('#sendbtn')
+  expect(page.locator('#messages .msg:not(.user)').last).to_contain_text(expected)
+ ask('삼체 문제를 쉽게 설명해 줘','세 물체')
+ ask('예시도 알려줘','태양과 지구')
+ page.click('[data-page=settings]')
+ sample=b'{"name":"Test Pilot","honorific":"Sir","interests":["space"],"goals":"Project Zenith","experience":"Lab"}'
+ page.once('dialog',lambda d:d.accept())
+ page.locator('#readProfile').set_input_files({"name":"profile.json","mimeType":"application/json","buffer":sample})
+ expect(page.locator('#goals')).to_have_value('Project Zenith')
+ page.click('[data-page=chat]')
+ ask('내 이름이 뭐야','Test Pilot')
+ ask('내 목표를 말해줘','Project Zenith')
+ assert not page.evaluate("localStorage.getItem('jarvis.web.v2.vault').includes('Project Zenith')")
+ print('MINI OFFLINE AND PROFILE PASS')
+ page.click('#newThread')
  page.locator('#choose').select_option('browser')
  page.once('dialog',lambda d:d.accept())
  page.locator('#prompt').fill('한국어로 한 단어만 답해. 우리가 사는 행성 이름은 무엇인가요?')
@@ -94,6 +112,7 @@ with sync_playwright() as p:
  expect(page.locator('#status')).to_have_text('ONLINE')
  page.locator('[data-page=chat]').click()
  assert page.evaluate("predictIntent('작전 브리핑 부탁해요').label")=='tasks'
+ expect(page.locator('#goals')).to_have_value('Project Zenith')
  page.locator('#threads summary').click()
  expect(page.locator('#threadList')).to_contain_text('계산:')
  expect(page.locator('#threadList')).not_to_contain_text('우리가 사는')
