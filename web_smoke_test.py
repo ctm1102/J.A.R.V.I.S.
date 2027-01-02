@@ -34,7 +34,7 @@ with sync_playwright() as p:
  expect(page.locator('#messages .msg:not(.user)')).to_have_count(3,timeout=150000)
  followup=page.locator('#messages .msg:not(.user) span').last.inner_text()
  print('CONTEXT:',followup[:120])
- assert '지구' in korean
+ assert '지구' in korean and 'ORBIT' in followup.upper()
 
  page.locator('#newThread').click()
  page.locator('#learn summary').click()

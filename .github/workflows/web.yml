@@ -21,6 +21,16 @@ jobs:
       - run: python -m pip install playwright==1.58.0
       - run: python model_test.py
       - run: python web_smoke_test.py
+      - name: Verify GitHub Pages and create web release
+        if: github.ref == 'refs/heads/main'
+        run: |
+          python verify_pages.py
+          zip -q JARVIS_WEB_v3.0.0.zip index.html jarvis.css jarvis.js assistant.js intent.js inference.js README.md CHANGELOG.md
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: web-package
+          path: JARVIS_WEB_v3.0.0.zip
       - uses: actions/upload-artifact@v4
         with:
           name: web-screenshots
@@ -28,3 +38,19 @@ jobs:
             dashboard.png
             mobile.png
 
+
+  release:
+    needs: web-test
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-package
+      - name: Create immutable versioned release if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view web-v3.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create web-v3.0.0 JARVIS_WEB_v3.0.0.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "JARVIS Web MARK III 3.0.0" --notes "Browser Qwen, custom intent classifier and opt-in encrypted threads. https://ctm1102.github.io/J.A.R.V.I.S./"
